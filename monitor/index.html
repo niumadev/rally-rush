@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>联机监控 · Rally Rush</title>
+    <link rel="icon" href="/ball.svg" />
+    <link rel="stylesheet" href="./ui.css" />
+    <script src="./ui.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand"><img src="/ball.svg" alt="" />RALLY&nbsp;<i>RUSH</i></div>
+        <span class="divider"></span><strong>联机监控</strong>
+        <span id="health" role="status">正在连接</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="gate" hidden>
+        <svg class="lock" viewBox="0 0 24 24">
+          <rect x="5" y="10" width="14" height="11" rx="3" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+        </svg>
+        <h1>访问联机监控</h1>
+        <p id="hint">输入只读访问密钥，或使用专属链接打开。</p>
+        <form id="login">
+          <input
+            id="key"
+            type="password"
+            aria-label="访问密钥"
+            placeholder="只读访问密钥"
+            autocomplete="off"
+            required
+          /><button>打开面板</button>
+        </form>
+      </section>
+      <div id="dashboard" hidden>
+        <div class="heading">
+          <div>
+            <h1>联机概览</h1>
+            <p id="stamp">等待采样…</p>
+          </div>
+          <div class="tools"><button id="freeze">暂停刷新</button><button id="logout">退出</button></div>
+        </div>
+        <p id="warning" role="alert" hidden></p>
+        <div class="kpis">
+          <section class="focus">
+            <span>在线房间</span>
+            <strong id="rooms">—</strong><small id="paired">—</small>
+            <svg class="court" viewBox="0 0 120 90">
+              <g transform="rotate(-30 60 45)">
+                <path d="M0 14h120v62H0zM0 22h120M0 68h120M60 14v62M27 22v46M93 22v46M27 45h66" />
+              </g>
+            </svg>
+          </section>
+          <section><span>在线玩家</span><strong id="players">—</strong><small id="waiting">—</small></section>
+          <section>
+            <span>WebRTC 直连房间</span><strong id="direct">—</strong><small id="others">—</small>
+          </section>
+          <section>
+            <span>直连成功率</span><strong id="rate">—</strong><small id="attempts">暂无协商结果</small>
+          </section>
+        </div>
+        <section class="table">
+          <div class="section-head">
+            <h2>实时房间</h2>
+            <select id="filter" aria-label="按连接方式筛选">
+              <option value="all">全部连接</option>
+              <option value="direct">WebRTC 直连</option>
+              <option value="server">服务器</option>
+              <option value="relay">转发</option>
+              <option value="connecting">协商中</option>
+              <option value="waiting">等待加入</option>
+            </select>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>匿名编号</th>
+                  <th>房间状态</th>
+                  <th>连接方式</th>
+                  <th>房主 Ping / 抖动</th>
+                  <th>好友 Ping / 抖动</th>
+                  <th>已开房</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="empty">暂无在线房间</div>
+          <p class="footnote">
+            直连与转发显示双方各自测得的玩家间往返延迟，服务器模式显示各自到服务器的延迟。未上报或超过 15
+            秒未更新显示 —。
+          </p>
+        </section>
+        <section class="table">
+          <div class="section-head">
+            <h2>网络质量</h2>
+            <span>每条路径最近 1,024 次上报</span>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>路径</th>
+                  <th>样本数</th>
+                  <th>延迟中位数</th>
+                  <th>延迟 P95</th>
+                  <th>平均抖动</th>
+                  <th>超过 170 ms</th>
+                </tr>
+              </thead>
+              <tbody id="paths"></tbody>
+            </table>
+          </div>
+          <p class="footnote">
+            每端约 5 秒上报一次。P95 表示 95% 的样本不超过此延迟。抖动按最近 20
+            次相邻往返时间的平均差值计算。样本较少时仅供参考。
+          </p>
+          <div class="diagnostics">
+            <div><b>回退原因</b><span id="causes"></span></div>
+            <div><b>入房失败</b><span id="denied"></span></div>
+          </div>
+        </section>
+        <section class="table">
+          <div class="section-head">
+            <h2>房间连接耗时</h2>
+            <span>各取最近 1,024 次成功连接</span>
+          </div>
+          <div class="scroll">
+            <table class="entry-times">
+              <thead>
+                <tr>
+                  <th>操作</th>
+                  <th>样本数</th>
+                  <th>耗时 P50</th>
+                  <th>耗时 P95</th>
+                </tr>
+              </thead>
+              <tbody id="entries"></tbody>
+            </table>
+          </div>
+          <p class="footnote">
+            从发起连接到收到房间席位。P50 为中位数。等待好友、加载球场和直连协商时间不计入。
+          </p>
+        </section>
+        <div class="bottom">
+          <section class="trend">
+            <div class="section-head">
+              <h2>房间趋势</h2>
+              <span>最近 15 分钟</span>
+            </div>
+            <div class="legend"><span>在线房间</span><span>直连房间</span></div>
+            <svg id="chart" viewBox="0 0 580 176" role="img" aria-label="在线房间和直连房间趋势"></svg>
+          </section>
+          <section class="timeline">
+            <div class="section-head">
+              <h2>连接动态</h2>
+              <span id="drops"></span>
+            </div>
+            <ol id="events"></ol>
+          </section>
+        </div>
+        <footer>
+          <span id="since"></span><span>每个双人房首次协商计一次。成功后转发仍计入直连成功。</span>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>

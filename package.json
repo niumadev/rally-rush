@@ -1,0 +1,35 @@
+{
+  "name": "rally-rush",
+  "version": "1.7.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node tests/browser.js",
+    "start": "node server/start.js",
+    "test:online": "node tests/online-browser.js",
+    "test:network": "node tests/network-browser.js",
+    "monitor": "node monitor/server.js",
+    "monitor:key": "node monitor/server.js --key",
+    "test:monitor": "node tests/monitor-browser.js",
+    "test:controls": "node tests/controls-browser.js",
+    "test:formats": "node tests/formats-browser.js",
+    "test:courts": "node tests/courts-browser.js",
+    "test:quality": "node tests/quality-browser.js",
+    "test:connection": "node tests/connection-browser.js",
+    "test:rooms": "node tests/rooms.js"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "sirv": "^3.0.2",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^8.4.6"
+  }
+}

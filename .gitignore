@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Local servers, private sockets, screenshots and test runs
+.artifacts/
+*.log
+*.pid
+*.sock
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.venv/
+__pycache__/
+
+# Editor and OS files
+.DS_Store
+.idea/
+*.swp

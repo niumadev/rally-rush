@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <title>Rally Rush · 海滨网球</title>
+    <meta name="theme-color" content="#10243c" />
+    <link rel="icon" href="/ball.svg" />
+  </head>
+  <body>
+    <canvas id="court" aria-label="海滨网球场，玩家在球场近端"></canvas>
+    <main>
+      <div class="board">
+        <div class="brand">
+          <img src="/ball.svg" alt="" /><b>RALLY <i>RUSH</i></b
+          ><button id="setup" title="比赛设置" aria-label="比赛设置">
+            <span id="mode">快赛 · 普通</span
+            ><svg viewBox="0 0 20 20">
+              <path d="M2 6h4m4 0h8M2 14h9m4 0h3" />
+              <circle cx="8" cy="6" r="2" />
+              <circle cx="13" cy="14" r="2" />
+            </svg>
+          </button>
+        </div>
+        <div class="row" id="you">
+          <span>玩家</span><i class="serve"></i><small class="games" hidden></small><strong>0</strong>
+        </div>
+        <div class="row" id="ai">
+          <span>电脑</span><i class="serve"></i><small class="games" hidden></small><strong>0</strong>
+        </div>
+      </div>
+      <div id="courtLabel" hidden></div>
+      <div id="readout" hidden>
+        <span id="kind"></span><strong id="pace"></strong><small>km/h</small><span id="grade"></span>
+      </div>
+      <div id="charge" hidden></div>
+      <button
+        id="network"
+        aria-expanded="false"
+        aria-controls="linkStats"
+        title="查看网络质量"
+        hidden
+      ></button>
+      <div id="linkStats" hidden>
+        <b id="linkPath"></b>
+        <div><span>往返延迟</span><strong id="linkPing">—</strong></div>
+        <div><span>抖动</span><strong id="linkJitter">—</strong></div>
+        <div><span>延迟 P95</span><strong id="linkP95">—</strong></div>
+        <small id="linkDetail"></small>
+      </div>
+      <div id="rally" hidden></div>
+      <nav>
+        <button id="online" title="好友对战">
+          <svg viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.4" />
+            <path d="M2 20v-1a6.8 5 0 0 1 13.6 0v1M16 5a3.3 3.3 0 0 1 0 6.2m2 3q4 1 4 5" /></svg
+          ><span>好友对战</span>
+        </button>
+        <button id="sound" aria-label="关闭音效" title="音效 (M)">
+          <svg viewBox="0 0 24 24">
+            <path d="M11 4 5.5 9H2v6h3.5l5.5 5z" fill="currentColor" />
+            <path id="waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+            <path id="mute" d="m16 9 6 6m-6 0 6-6" />
+          </svg>
+        </button>
+        <button id="help" aria-label="玩法说明" title="玩法说明 (H)">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9.2" />
+            <path d="M9.2 9a2.85 2.85 0 1 1 4.2 2.52Q12 12.3 12 13.8M12 17h.01" />
+          </svg>
+        </button>
+        <button id="pause" aria-label="暂停比赛" title="暂停 (Esc)">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <rect x="5.8" y="4.5" width="4.45" height="15" rx="1.3" />
+            <rect x="13.75" y="4.5" width="4.45" height="15" rx="1.3" />
+          </svg>
+        </button>
+      </nav>
+      <div class="controls">
+        <div id="pad"><div></div></div>
+        <div class="guide">
+          <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+          移动
+          <div class="separator"></div>
+          <div class="mouseGuide">
+            <svg viewBox="0 0 24 28" aria-hidden="true">
+              <rect x="3" y="2" width="18" height="24" rx="9" />
+              <path d="M3 13h18M12 2v11" />
+            </svg>
+            指向落点 <span class="separator"></span> <span><b>左键</b> 上旋</span
+            ><span><b>右键</b> 切削</span>
+          </div>
+          <div class="keyGuide">
+            <kbd>←</kbd><kbd>→</kbd> 瞄准 <span class="separator"></span><kbd>J</kbd> 上旋 <kbd>K</kbd> 切削
+          </div>
+        </div>
+        <button id="dash" aria-label="冲刺救球" title="移动方向 + E 冲刺救球">
+          <svg viewBox="0 0 24 24"><path d="M4 5l6 7-6 7m9-14 6 7-6 7" /></svg><kbd>E</kbd><span>冲刺</span>
+        </button>
+        <div class="actions">
+          <button id="spin" aria-label="蓄力，上滑挑高，下滑切削，左右拖动瞄准">
+            <b>蓄力</b><small>↑ 挑高　↓ 切削</small>
+          </button>
+          <button id="hit" aria-keyshortcuts="Space" title="按空格发球，按住辅助挥拍，触屏左右滑动瞄准">
+            <kbd>SPACE</kbd><span>发球</span>
+          </button>
+        </div>
+      </div>
+      <div role="status" id="toast" hidden></div>
+    </main>
+    <div id="modal" hidden>
+      <section role="dialog" aria-modal="true" aria-labelledby="title">
+        <div class="brand">
+          <img src="/ball.svg" alt="" /><b>RALLY <i>RUSH</i></b>
+        </div>
+        <h1 id="title"></h1>
+        <div id="options" hidden>
+          <h2>
+            球场
+            <span id="lighting">
+              <button data-lighting="day">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" /></svg
+                >日场
+              </button>
+              <button data-lighting="night">
+                <svg viewBox="0 0 24 24"><path d="M20.8 14A9.5 9.5 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z" /></svg
+                >夜场
+              </button>
+            </span>
+          </h2>
+          <div id="grounds">
+            <button data-surface="hard"><i></i>硬地</button>
+            <button data-surface="clay"><i></i>红土</button>
+            <button data-surface="grass"><i></i>草地</button>
+          </div>
+          <p id="groundNote"></p>
+          <h2>赛制 <small>单机和好友房通用</small></h2>
+          <div id="formats">
+            <button data-format="quick">7 分快赛</button>
+            <button data-format="tiebreak">正式抢七</button>
+            <button data-format="classic">先赢 3 局</button>
+          </div>
+          <p id="formatNote"></p>
+          <h2>电脑难度 <small>仅单机</small></h2>
+          <div id="levels">
+            <button data-level="easy">入门</button><button data-level="normal">普通</button
+            ><button data-level="hard">高手</button>
+          </div>
+          <p id="levelNote"></p>
+        </div>
+        <div id="rules" hidden>
+          <p>你是近端球员。<b id="modeHelp"></b></p>
+          <p class="desktop">
+            <b>WASD</b> 移动，<b>E</b> 冲刺。<b>空格</b> 发球或平击，按住可辅助挥拍。<b>Esc</b> 暂停。
+          </p>
+          <p class="desktop mouseHelp">
+            鼠标指向对场选落点，红圈表示界外。<b>按住蓄力，松开出手</b>。左键上旋，右键切削，Shift +
+            左键挑高。
+          </p>
+          <p class="desktop keyHelp">
+            <b>← →</b> 瞄准。按住蓄力，松开出手。<b>J</b> 上旋，<b>K</b> 切削，<b>L</b> 挑高，<b>F</b> 平击。
+          </p>
+          <p class="mobile">
+            左摇杆移动，点冲刺救球。右侧点按发球，按住辅助挥拍。<b>按住蓄力键</b>默认上旋，上滑挑高、下滑切削，松开出手。两个按钮都能左右滑动瞄准。
+          </p>
+          <p>
+            看黄圈跑位，来球时可提前蓄力。脚下圆环变绿并提示<b>松开！</b>时出手。发球蓄力过久会过载。轻切削放短，高点击打强力平击或上旋自动扣杀。
+          </p>
+          <p>
+            冲刺可扩大救球范围，冷却 1.25 秒。没有方向输入时会判断来球方向。<br /><span id="serveHelp"></span>
+          </p>
+        </div>
+        <div id="lobby" hidden>
+          <p id="notice" role="status"></p>
+          <input readonly id="invite" aria-label="房间邀请链接" hidden />
+        </div>
+        <div id="quality" hidden>
+          <div><b>画质</b><small id="qualityNote"></small></div>
+          <div role="group" aria-label="本机画质">
+            <button data-preset="auto">自动</button>
+            <button data-preset="high">高</button>
+            <button data-preset="medium">中</button>
+            <button data-preset="low">低</button>
+          </div>
+        </div>
+        <div id="stats" hidden></div>
+        <button id="scheme" class="desktop" hidden>操作方式</button>
+        <button id="continue"></button>
+        <button id="hostFormat" hidden>按当前设置邀请好友</button>
+        <button id="change" hidden>比赛设置</button>
+        <button id="cancel" hidden>取消</button>
+        <button id="leave" hidden>退出房间</button>
+        <button id="restart">重新比赛</button>
+      </section>
+    </div>
+    <div id="loading">
+      <div class="brand">
+        <img src="/ball.svg" alt="" /><b>RALLY <i>RUSH</i></b>
+      </div>
+      <small>正在准备球场…</small>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
