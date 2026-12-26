@@ -53,3 +53,23 @@ export function releaseCue(game, controls, heldMs) {
     stretched: contact && !contact.clean,
   }
 }
+
+// The same charge assist for a far-side local keyboard. Keep the physics
+// used by forecastContact inside the engine, separate from policy inputs.
+export function keyboardPower(game, seat, controls, ticks) {
+  const held = ticks * 1000 / HZ
+  if (!seat) return releaseCue(game, controls, held).power
+  const rotate = (p) => ({ ...p, x: -p.x, z: -p.z, vx: -p.vx, vz: -p.vz })
+  const local = {
+    phase: game.phase,
+    surface: game.surface,
+    format: game.format,
+    server: 1 - game.server,
+    score: [...game.score].reverse(),
+    bounces: game.bounces,
+    isServe: game.isServe,
+    players: [{ ...rotate(game.players[1]), dx: -game.players[1].dx, dz: -game.players[1].dz }],
+    ball: rotate(game.ball),
+  }
+  return releaseCue(local, controls, held).power
+}
