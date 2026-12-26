@@ -12,21 +12,32 @@ export const serviceHelp = (format) =>
     ? '每分一次发球，落在对面任一发球区即可。'
     : '对角发入高亮区。失误可二发，双误丢分，擦网落在有效区重发。接发须等落地。'
 const tips = {
+  v2: '自我对弈训练的冠军，专精 7 分快赛。',
   easy: '移动较慢，回球偏中路，适合练习球种。',
   normal: '寻找空当，交替使用上旋、切削和挑高。',
   hard: '反应更快，追击空当，用短球和挑高调动你。',
 }
+export function normalize(value) {
+  const level = value?.level === 'v2' ? 'v2' : levelOf(value?.level)
+  const format = level === 'v2' ? 'quick' : formatOf(value?.format)
+  return { format, level, ...courtOptions(value) }
+}
 export function savedOptions() {
   try {
-    const value = JSON.parse(localStorage.getItem('rally.settings'))
-    return { format: formatOf(value?.format), level: levelOf(value?.level), ...courtOptions(value) }
+    return normalize(JSON.parse(localStorage.getItem('rally.settings')))
   } catch {
-    return {}
+    return normalize()
   }
 }
+
 export function setupOptions() {
   const draft = {}
   const select = (name, value) => {
+    if (name === 'format' && draft.level === 'v2' && value !== 'quick') {
+      $('levelNote').textContent = 'V2 专精 7 分快赛，正式赛制请先选内置电脑。'
+      return
+    }
+    if (name === 'level' && value === 'v2') select('format', 'quick')
     draft[name] = value
     for (const b of $('options').querySelectorAll('[data-' + name + ']')) {
       b.setAttribute('aria-pressed', String(b.dataset[name] === value))
@@ -46,7 +57,8 @@ export function setupOptions() {
       Object.assign(draft, { format: g.format, level: g.level }, courtOptions(g))
       for (const key of Object.keys(draft)) select(key, draft[key])
     },
-    apply() {
+    apply(watch = false) {
+      if (watch) select('level', 'v2')
       try {
         localStorage.setItem('rally.settings', JSON.stringify(draft))
       } catch {}

@@ -1259,3 +1259,114 @@ section:has(#options:not([hidden])) .brand {
     font-size: 12px;
   }
 }
+
+#levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(105px, 1.45fr);
+}
+#options #levels button {
+  padding-inline: 2px;
+}
+#options [data-level='v2'] {
+  color: #ffda76;
+  border-color: #ffce3777;
+  background: #ffce3710;
+}
+#options [data-level='v2'][aria-pressed='true'] {
+  background: #ffce37;
+  color: #132944;
+}
+#watch {
+  margin-top: 10px;
+  border: var(--thin);
+  background: #ffffff0d;
+  font-size: 15px;
+  gap: 9px;
+}
+#watch:hover {
+  background: #ffffff17;
+}
+#watch svg {
+  width: 22px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+#watch small {
+  font-weight: 600;
+  color: #ffda76;
+}
+#watchBar {
+  position: absolute;
+  inset: 0;
+}
+#liveKeys {
+  position: absolute;
+  top: calc(var(--inset) + 60px);
+  right: var(--inset);
+  background: #0a1d32cc;
+  border: var(--thin);
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+#liveKeys div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-block: 4px;
+  color: #ffda76;
+  font-size: 13px;
+}
+#liveKeys div:last-child {
+  color: #ff967f;
+}
+#liveKeys kbd {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 24px;
+  background: #ffffff12;
+  border-radius: 5px;
+  font: bold 13px system-ui;
+  color: #d7e8fb;
+}
+#liveKeys kbd:nth-child(7) {
+  width: 46px;
+  font-size: 11px;
+}
+#liveKeys kbd.on {
+  background: var(--lime);
+  color: #102339;
+}
+.watchActions {
+  position: absolute;
+  bottom: max(4vh, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+}
+.watchActions button {
+  white-space: nowrap;
+  height: 46px;
+  padding-inline: 20px;
+  border-radius: 24px;
+  background: var(--panel);
+  border: var(--thin);
+  box-shadow: var(--shade);
+}
+#challenge {
+  background: var(--lime);
+  color: #0b2337;
+  font-weight: 800;
+}
+@media (max-width: 1050px), (max-height: 580px) {
+  #liveKeys {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  #options #levels button {
+    font-size: 14px;
+  }
+}

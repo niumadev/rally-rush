@@ -79,6 +79,13 @@
           </svg>
         </button>
       </nav>
+      <aside id="watchBar" hidden>
+        <div id="liveKeys" aria-label="V2 实时按键"></div>
+        <div class="watchActions">
+          <button id="challenge">我来挑战 V2</button>
+          <button id="back">返回菜单</button>
+        </div>
+      </aside>
       <div class="controls">
         <div id="pad"><div></div></div>
         <div class="guide">
@@ -150,8 +157,9 @@
           <div id="levels">
             <button data-level="easy">入门</button><button data-level="normal">普通</button
             ><button data-level="hard">高手</button>
+            <button data-level="v2">RL 冠军 V2</button>
           </div>
-          <p id="levelNote"></p>
+          <p id="levelNote" role="status"></p>
         </div>
         <div id="rules" hidden>
           <p>你是近端球员。<b id="modeHelp"></b></p>
@@ -191,6 +199,10 @@
         <div id="stats" hidden></div>
         <button id="scheme" class="desktop" hidden>操作方式</button>
         <button id="continue"></button>
+        <button id="watch" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          AI 观战 <small>V2 vs V2</small>
+        </button>
         <button id="hostFormat" hidden>按当前设置邀请好友</button>
         <button id="change" hidden>比赛设置</button>
         <button id="cancel" hidden>取消</button>

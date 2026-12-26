@@ -1,3 +1,5 @@
+import { Policy } from './rl/policy.js'
+import { createController } from './rl/controller.js'
 import { reasons } from './netstats.js'
 import { courtName, courtOptions } from './courts.js'
 import { COOLDOWN } from './movement.js'
@@ -115,7 +117,7 @@ function onEvent(type, i) {
       if (type === 'point' && game.gameWon)
         notify(
           '<b>' +
-            (i ? opponent() : '你') +
+            (i ? opponent() : near()) +
             '拿下本局</b><small>' +
             (game.ace ? 'ACE · ' : game.reason === '双误' ? '双误 · ' : '') +
             game.games.join(' : ') +
@@ -123,12 +125,12 @@ function onEvent(type, i) {
           1.5,
         )
       else if (type === 'point' && game.ace)
-        notify('<b class="ace">ACE</b><small>' + (i ? opponent() : '你') + '发球直接得分</small>', 1.48)
+        notify('<b class="ace">ACE</b><small>' + (i ? opponent() : near()) + '发球直接得分</small>', 1.48)
       else if (type === 'point')
         notify(
-          (i ? opponent() + '得分' : '<b>你得分了！</b>') +
+          (i ? opponent() + '得分' : '<b>' + near() + '得分了！</b>') +
             '<small>' +
-            (i ? '玩家' : opponent()) +
+            (i ? near() : opponent()) +
             game.reason +
             '</small>',
           1.45,
@@ -137,12 +139,67 @@ function onEvent(type, i) {
   }
 }
 const settings = setupOptions()
-const solo = new Match(onEvent, Math.random, false, savedOptions())
+let soloOptions = savedOptions()
+let solo = new Match(onEvent, Math.random, false, soloOptions)
+let policy, controller, watching = false, loadingPolicy = false
 let game = solo,
   room = null,
   onlineStarted = false
+const spectating = () => watching && !room
+const near = () => spectating() ? '近端 V2' : '你'
 function opponent() {
-  return room ? '好友' : '电脑'
+  if (room) return '好友'
+  return watching ? '远端 V2' : controller ? 'RL 冠军 V2' : '电脑'
+}
+const caps = ['近端', '远端'].map((label) => {
+  const row = document.createElement('div')
+  row.textContent = label
+  $('liveKeys').prepend(row)
+  return ['W', 'A', 'S', 'D', '←', '→', '空格', 'K', 'F', 'J', 'L', 'E'].map((key) => {
+    const cap = document.createElement('kbd')
+    cap.textContent = key
+    row.appendChild(cap)
+    return cap
+  })
+})
+
+function syncSeats() {
+  const watch = spectating()
+  $('watchBar').hidden = !watch
+  document.querySelector('.controls').hidden = watch
+  $('court').inert = watch
+  $('court').setAttribute('aria-label', watch ? '海滨网球场，V2 对战 V2' : '海滨网球场，玩家在球场近端')
+  $('you').querySelector('span').textContent = watch ? near() : '玩家'
+  if (!room) $('ai').querySelector('span').textContent = opponent()
+}
+
+async function launch(options, watch = false) {
+  const v2 = options.level === 'v2'
+  if (v2 && !policy) {
+    loadingPolicy = true
+    $('modal').inert = true
+    $('levelNote').textContent = '正在加载冠军模型…'
+    try {
+      const weights = await import('./rl/best.json')
+      policy = new Policy(weights.default)
+    } catch {
+      $('levelNote').textContent = '模型加载失败，请刷新重试或选择内置电脑。'
+      return false
+    } finally {
+      loadingPolicy = false
+      $('modal').inert = false
+    }
+  }
+  soloOptions = options
+  watching = watch
+  controller = v2 ? createController(policy, watch) : null
+  solo = new Match(onEvent, Math.random, v2, options)
+  game = solo
+  syncSeats()
+  lastView = ''
+  messageTime = 0
+  openMenu('')
+  return true
 }
 
 function lobby(mode, title, notice, action) {
@@ -201,7 +258,7 @@ function leaveRoom(reason, retry) {
   messageTime = 0
   $('network').hidden = true
   $('online').hidden = false
-  $('ai').querySelector('span').textContent = '电脑'
+  syncSeats()
   if (!retry && location.hash.startsWith('#room=')) {
     const url = new URL(location.href)
     url.searchParams.delete('court')
@@ -302,14 +359,15 @@ function startRoom(id, format = solo.format, court = solo) {
     format,
     court,
   )
+  syncSeats()
 }
 function pressHit(shot) {
-  if (charge?.active || menu) return
+  if (spectating() || charge?.active || menu) return
   if (room) room.input({ ...inputs(), shot }, true)
   else game.press(0, shot)
 }
 function dash() {
-  if (menu || game.phase !== 'play' || game.players[0].cooldown > 0) return
+  if (spectating() || menu || game.phase !== 'play' || game.players[0].cooldown > 0) return
   if (room) room.input({ ...inputs(), dash: true })
   else game.dash(0, inputs())
 }
@@ -317,7 +375,7 @@ let returnMenu = ''
 function configure() {
   if (room) return
   returnMenu = menu
-  settings.show(solo)
+  settings.show(soloOptions)
   openMenu('settings')
 }
 function help() {
@@ -335,10 +393,7 @@ async function primary() {
     return retryRoom()
   }
   if (menu === 'settings') {
-    solo.reset(settings.apply())
-    lastView = ''
-    messageTime = 0
-    return openMenu('')
+    return launch(settings.apply())
   }
   if (menu === 'waiting') {
     try {
@@ -383,12 +438,14 @@ function openMenu(mode) {
   $('options').hidden = !config
   $('quality').hidden = !config && mode !== 'pause'
   if (!$('quality').hidden) render?.showQuality()
-  $('hostFormat').hidden = $('cancel').hidden = !config
+  $('watch').hidden = $('hostFormat').hidden = $('cancel').hidden = !config
   $('change').hidden = !!room || !['over', 'pause'].includes(mode)
   $('title').textContent = over
     ? game.winner
       ? opponent() + '获胜'
-      : '你赢了！'
+      : spectating()
+        ? near() + '获胜'
+        : '你赢了！'
     : mode === 'help'
       ? '玩法说明'
       : '比赛暂停'
@@ -416,9 +473,7 @@ function openMenu(mode) {
   $('continue').focus({ preventScroll: true })
 }
 function restart() {
-  game.reset()
-  messageTime = 0
-  openMenu('')
+  launch(soloOptions, watching)
 }
 function pause() {
   if (menu === 'settings') return openMenu(returnMenu)
@@ -439,6 +494,9 @@ function toggleSound() {
 }
 $('setup').onclick = $('change').onclick = configure
 $('cancel').onclick = () => openMenu(returnMenu)
+$('watch').onclick = () => launch(settings.apply(true), true)
+$('challenge').onclick = () => launch(soloOptions)
+$('back').onclick = configure
 $('hostFormat').onclick = () => startRoom(undefined, settings.format, settings.court)
 $('dash').onpointerdown = dash
 $('dash').onclick = (e) => {
@@ -458,10 +516,10 @@ window.addEventListener('blur', () => {
     if (!menu) room.input(inputs())
     return
   }
-  if (!menu && !(game.phase === 'ready' && !game.server)) openMenu('pause')
+  if (!menu && (spectating() || game.phase !== 'ready' || game.server)) openMenu('pause')
 })
 window.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (loadingPolicy || e.ctrlKey || e.altKey || e.metaKey) return
   const code = e.code
   if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault()
   if (e.repeat) return
@@ -477,6 +535,7 @@ window.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (spectating()) return
   keys.add(code)
   charge?.down(code)
   if (code === 'Space') pressHit()
@@ -541,6 +600,12 @@ function inputs() {
 }
 let lastView = ''
 function hud(dt) {
+  if (spectating() && !menu) {
+    caps.forEach((row, i) => {
+      const held = controller.keys(i)
+      row.forEach((cap, j) => cap.classList.toggle('on', !!held[j]))
+    })
+  }
   messageTime -= dt
   if (messageTime <= 0) $('toast').hidden = true
   const incoming = game.phase === 'play' && game.hitter === 1
@@ -572,7 +637,11 @@ function hud(dt) {
   ].join()
   if (state === lastView) return
   lastView = state
-  $('mode').textContent = modeTitle(game, onlineStarted)
+  $('mode').textContent = spectating()
+    ? 'AI 观战'
+    : controller && !room
+      ? '快赛 · V2'
+      : modeTitle(game, onlineStarted)
   $('courtLabel').hidden = game.phase !== 'ready'
   $('courtLabel').textContent = courtName(game)
   $('courtLabel').dataset.ground = game.surface
@@ -590,7 +659,7 @@ function hud(dt) {
     $('pace').textContent = shot.speed
     $('kind').textContent = names[shot.kind]
     $('readout').style.setProperty('--shot', '#' + colors[shot.kind].toString(16).padStart(6, '0'))
-    $('grade').textContent = game.hitter ? opponent() : grades[shot.grade] || '你'
+    $('grade').textContent = game.hitter ? opponent() : grades[shot.grade] || near()
     $('grade').dataset.grade = game.hitter ? '' : shot.grade
   }
   const ready = game.phase === 'ready'
@@ -607,10 +676,14 @@ function hud(dt) {
   $('rally').hidden = !active && !(ready && (game.server || formal))
   if (ready) {
     const service = formal ? (game.attempt === 2 ? '二发' : '一发') : '发球'
-    $('rally').textContent = (status ? status + ' · ' : '') + (game.server ? opponent() : '你') + service
+    $('rally').textContent = (status ? status + ' · ' : '') + (game.server ? opponent() : near()) + service
   } else $('rally').innerHTML = '回合　<b>' + game.rally + '</b> 拍'
 }
-function start() {
+async function start() {
+  if (soloOptions.level === 'v2' && !(await launch(soloOptions))) {
+    soloOptions = { ...soloOptions, level: solo.level }
+    notify('模型加载失败，已切回普通电脑', 3)
+  }
   const invited = location.hash.startsWith('#room=')
   if (invited) $('loading').querySelector('small').textContent = '正在准备好友球场…'
   const invite = location.hash.match(/^#room=([0-9a-f]{24})$/)
@@ -637,13 +710,14 @@ function start() {
         acc += dt
         const input = inputs()
         while (acc >= 1 / 120 && !menu) {
-          game.tick(1 / 120, input)
+          if (controller) controller.tick(game, input)
+          else game.tick(1 / 120, input)
           acc -= 1 / 120
         }
       }
       const seen = !$('loading').hidden && preview ? preview : room?.sample() || game
       render.observe(elapsed)
-      render(seen, dt, charge.update(seen))
+      render(seen, dt, spectating() ? undefined : charge.update(seen))
       if (!$('loading').hidden) {
         $('loading').hidden = true
         if (invite) startRoom(invite[1])
